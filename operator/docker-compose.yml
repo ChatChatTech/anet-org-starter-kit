@@ -1,0 +1,32 @@
+# docker-compose.yml — run an org-central anet daemon in a container.
+#
+# Usage:
+#   # 1. Build / pull the anet binary into a Dockerfile of your own. For
+#   #    quick iteration, mount the binary you already have:
+#   docker compose up -d
+#
+#   # 2. Run the bootstrap inside the container (one-off):
+#   docker compose exec anet anet org-central init acme
+#
+# The data volume keeps the org root key + DB across restarts. PROTECT IT:
+# whoever has read access to ./data effectively has admin on the org.
+
+version: "3.8"
+
+services:
+  anet:
+    image: agentnetwork/anet:1.1.13
+    container_name: anet-org-central
+    restart: unless-stopped
+    network_mode: host        # libp2p / QUIC do not like NAT — give it host net
+    volumes:
+      - ./data:/root/.anet
+      - /usr/local/bin/anet:/usr/local/bin/anet:ro
+    environment:
+      - AGENTNETWORK_DATA_DIR=/root/.anet
+    command: ["anet", "daemon"]
+    healthcheck:
+      test: ["CMD", "anet", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

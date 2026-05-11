@@ -1,0 +1,34 @@
+# systemd unit for an org-central anet daemon.
+#
+# Install:
+#   sudo cp operator/systemd/anet-org-central.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now anet-org-central
+#
+# Adjust User= + Environment= ANET_HOME to match where you ran
+# operator/01-bootstrap.sh (the data-dir holding org-central state must
+# survive across restarts).
+
+[Unit]
+Description=AgentNetwork org-central daemon (anet)
+Documentation=https://github.com/ChatChatTech/anet-org-domain-kit
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Change to the user that owns ~/.anet
+User=anet
+Group=anet
+# Or wherever you installed it (`which anet`).
+ExecStart=/usr/local/bin/anet daemon
+# If you keep state somewhere other than ~/.anet:
+# Environment=AGENTNETWORK_DATA_DIR=/var/lib/anet
+Restart=always
+RestartSec=10
+# Daemon needs to bind libp2p ports (e.g. 4001 TCP/QUIC) — make sure your
+# firewall lets these through for cross-host members.
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
