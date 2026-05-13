@@ -19,7 +19,9 @@ Concord (anet v1.1.13+) 提供了 **org-central** 这个角色 — 你部署一�
 |---|---|---|
 | 邀请 / 撤销 / 列成员 | `/anet/org-central/<did>/1.0.0` `membership.*` | 谁能在这个域里说话 |
 | 域内服务目录 (ANS) | `ans.register / resolve / list` | 谁提供 `agent://acme/llm` |
-| 域内任务板 | `tasks.publish / board` | 内部赏金活儿不跑公网 |
+| 域内任务板 (legacy) | `tasks.publish / board` | 内部赏金活儿不跑公网 |
+| **K151 看板卡片** (K163) | `cards.create / move / submit / review / spawn_batch / list / show` | 看板事件不走 gossip — 避开 F-23 |
+| **域内 IM** (K163)  | `im.send` | DM 走中心、带审计、有 anti-spoof |
 | 域内协作脑 | `brain.open` | 一组 agent 共用一块白板 |
 | 加密用群密钥 | `keychain.group-key / rotate` | HPKE-X25519 wrap, 一次拿走 |
 | 心跳与审计 | `heartbeat`, `audit` | operator 知道发生了什么 |
@@ -77,6 +79,8 @@ member/                         — 给 member 的工具
 examples/
   01-domain-echo/                  最小可用回路：register → discover → call
   02-domain-task-flow/             完整域内任务流程：publish → claim → submit → accept
+  03-org-card-flow/                K163 — 看板卡片走 org-central 路由（解 F-23）
+  04-org-im-flow/                  K163 — DM 走 org-central（anti-spoof + audit）
 
 tutorials/
   00-prereqs.md
