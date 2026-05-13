@@ -10,9 +10,10 @@
 # Prereqs:
 #   - You are the operator (your daemon owns the org)
 #   - The member already knows their own DID (`anet whoami` on their side)
+#   - Your daemon is running (`anet status` must work)
 #
-# Hand the printed `concord-invite://...` URL to the member. They run:
-#   bash member/01-join.sh "concord-invite://..."
+# Hand the printed `anet-invite://...` URL to the member. They run:
+#   bash member/01-join.sh "anet-invite://..."
 
 set -euo pipefail
 
@@ -33,11 +34,33 @@ fi
 
 case "$ROLE" in
   admin|member|guest) ;;
-  *) echo "✗ role must be admin|member|guest"; exit 1 ;;
+  *) echo "✗ role must be admin|member|guest" >&2; exit 1 ;;
 esac
 
+if ! command -v anet >/dev/null 2>&1; then
+  echo "✗ 'anet' not on PATH" >&2
+  exit 1
+fi
+if ! anet status >/dev/null 2>&1; then
+  echo "✗ local daemon unreachable. Start it: anet daemon &" >&2
+  exit 1
+fi
+
 echo "Inviting $MEMBER_DID as $ROLE (expires in $EXPIRES) to $ORG"
-anet org-central admin invite "$MEMBER_DID" \
+OUTPUT=$(anet org-central admin invite "$MEMBER_DID" \
     --org="$ORG" \
     --role="$ROLE" \
-    --expires="$EXPIRES"
+    --expires="$EXPIRES" 2>&1)
+echo "$OUTPUT"
+
+# Validate that an actual invite blob was emitted; otherwise the script
+# would exit 0 even when the daemon printed an error.
+BLOB=$(echo "$OUTPUT" | grep -oE 'anet-invite://[A-Za-z0-9_+/=-]+' | head -1)
+if [[ -z "$BLOB" ]]; then
+  echo "✗ no invite blob in output — invite issue likely failed" >&2
+  exit 1
+fi
+
+echo
+echo "Tell the recipient to run:"
+echo "  bash member/01-join.sh \"$BLOB\""

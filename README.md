@@ -77,10 +77,9 @@ member/                         — 给 member 的工具
   03-publish-task.sh               发一个域内任务
 
 examples/
-  01-domain-echo/                  最小可用回路：register → discover → call
-  02-domain-task-flow/             完整域内任务流程：publish → claim → submit → accept
   03-org-card-flow/                K163 — 看板卡片走 org-central 路由（解 F-23）
   04-org-im-flow/                  K163 — DM 走 org-central（anti-spoof + audit）
+  (01-domain-echo / 02-domain-task-flow 已停 — 内容并入 03/04 + tests/lan-2node.sh)
 
 tutorials/
   00-prereqs.md
@@ -91,8 +90,30 @@ tutorials/
   99-troubleshooting.md
 
 tests/
-  lan-2node.sh                     单机两个 daemon 模拟 op + member
-  multi-host.sh                    跨主机集成测试
+  run-all.sh                       一键跑全部测试
+  lib/common.sh                    共享 fixture（daemon-start/free-port/cleanup）
+  unit/                            按脚本一一对应的单元测试
+    test-bootstrap.sh                operator/01-bootstrap.sh
+    test-invite.sh                   operator/02-issue-invite.sh
+    test-rotate-key.sh               operator/03-rotate-key.sh
+    test-join.sh                     member/01-join.sh
+    test-register-service.sh         member/02-register-service.sh
+    test-publish-task.sh             member/03-publish-task.sh
+  lan-2node.sh                     端到端：op + mem 跑完整 join + 发任务流程
+  lan-d2-short.sh                  Concord D.2 短链邀请验证
+```
+
+## Running the tests
+
+```bash
+# Build the daemon with fts5 (some sqlite virtual tables need it):
+cd /data/projs/anet/anet-cli && CGO_ENABLED=1 go build -tags=fts5 -o /tmp/anet-k163 ./cmd/anet
+
+# Run the whole suite (10 tests, ~50s):
+ANET=/tmp/anet-k163 bash tests/run-all.sh
+
+# Keep fixture dirs after success (for inspection):
+FIXTURE_VERBOSE=1 ANET=/tmp/anet-k163 bash tests/run-all.sh
 ```
 
 ---

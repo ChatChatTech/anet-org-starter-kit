@@ -43,7 +43,10 @@ require_anet() {
 }
 
 require_daemon() {
-  ANET_HOME="${ANET_HOME:-$HOME/.anet}"
+  # AGENTNETWORK_DATA_DIR takes precedence over the default ~/.anet so
+  # the kit's own tests (and ops folks who shard daemons by data-dir) can
+  # run this script in an isolated jail.
+  ANET_HOME="${AGENTNETWORK_DATA_DIR:-${ANET_HOME:-$HOME/.anet}}"
   if [[ ! -f "$ANET_HOME/api_token" ]]; then
     echo "✗ No api_token at $ANET_HOME/api_token. Is the daemon running?" >&2
     echo "  Start it with:  anet daemon &" >&2
