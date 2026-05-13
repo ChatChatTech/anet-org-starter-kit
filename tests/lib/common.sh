@@ -57,6 +57,18 @@ fixture_init() {
   fi
   FIXTURE_ROOT="$(mktemp -d -t anet-kit-fixture.XXXXXX)"
   trap fixture_cleanup EXIT
+  # Ensure every sub-script launched by the test (bash operator/01-bootstrap.sh
+  # etc.) resolves `anet` to the binary under test rather than whatever
+  # is on the system. We do this by symlinking $ANET into a private
+  # bindir as `anet` and putting that dir first on $PATH. Without this,
+  # `--json` output shapes can silently differ across versions and tests
+  # fail in confusing ways (we hit this once with system anet 1.1.13d
+  # vs built 1.1.14).
+  if [[ -x "$ANET" && "$(basename "$ANET")" != "anet" ]]; then
+    mkdir -p "$FIXTURE_ROOT/bin"
+    ln -sf "$(readlink -f "$ANET" 2>/dev/null || echo "$ANET")" "$FIXTURE_ROOT/bin/anet"
+    export PATH="$FIXTURE_ROOT/bin:$PATH"
+  fi
   if (( FIXTURE_VERBOSE )); then
     warn "fixture root: $FIXTURE_ROOT (kept on success)"
   fi

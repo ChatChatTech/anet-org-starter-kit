@@ -68,26 +68,20 @@ operator/                       — 给 operator 的工具
   01-bootstrap.sh                  init org-central + 打印 invite + 写 RECOVERY.md
   02-issue-invite.sh               生成新 invite (给新员工)
   03-rotate-key.sh                 滚一次 group key (季度操作)
+  04-monitor-central.sh            日常运维快照：成员/事件/审计/IM 流量/看板列表
   docker-compose.yml               docker 部署模板
   systemd/anet-org-central.service systemd 单元
 
 member/                         — 给 member 的工具
   01-join.sh                       一行 join + 验证 + 列出 org 状态
   02-register-service.sh           注册一个域内服务
-  03-publish-task.sh               发一个域内任务
+  03-publish-task.sh               发一个域内任务（K131 兼容路径）
+  04-publish-card.sh               发一个 K151 看板卡片（K163 中心化）
+  05-send-im.sh                    通过 org-central 发一条 DM（K163 中心化）
 
 examples/
   03-org-card-flow/                K163 — 看板卡片走 org-central 路由（解 F-23）
   04-org-im-flow/                  K163 — DM 走 org-central（anti-spoof + audit）
-  (01-domain-echo / 02-domain-task-flow 已停 — 内容并入 03/04 + tests/lan-2node.sh)
-
-tutorials/
-  00-prereqs.md
-  01-operator-setup.md
-  02-member-onboarding.md
-  03-daily-ops.md                  日常运维：邀请、撤销、滚 key、看审计
-  04-disaster-recovery.md          central 挂了怎么办、root.key 丢了怎么办
-  99-troubleshooting.md
 
 tests/
   run-all.sh                       一键跑全部测试
@@ -96,12 +90,26 @@ tests/
     test-bootstrap.sh                operator/01-bootstrap.sh
     test-invite.sh                   operator/02-issue-invite.sh
     test-rotate-key.sh               operator/03-rotate-key.sh
+    test-monitor-central.sh          operator/04-monitor-central.sh
     test-join.sh                     member/01-join.sh
     test-register-service.sh         member/02-register-service.sh
     test-publish-task.sh             member/03-publish-task.sh
+    test-publish-card.sh             member/04-publish-card.sh
+    test-send-im.sh                  member/05-send-im.sh
   lan-2node.sh                     端到端：op + mem 跑完整 join + 发任务流程
   lan-d2-short.sh                  Concord D.2 短链邀请验证
 ```
+
+## K131 vs K163 — which task helper do I use?
+
+| 你想做 | 推荐脚本 | 走的协议 |
+|---|---|---|
+| 把任务发到 org 的（老式）任务面板 | `member/03-publish-task.sh` | K131 gossipsub `/anet/tasks`，老 daemon 兼容 |
+| 把卡片发到 K151 看板上、靠中心化解决 F-23 | `member/04-publish-card.sh` | K163 `cards.create` RPC，再 K160 fan-out |
+| 给同 org 的另一位成员发 DM、走中心审计 | `member/05-send-im.sh` | K163 `im.send` RPC（POST /api/org/{did}/im/send） |
+| 看 org 流量谁在干啥 | `operator/04-monitor-central.sh` | 本地 store + REST API |
+
+新部署优先 04/05；03 仍保留以兼容尚未升级到 K151 的旧 daemon。
 
 ## Running the tests
 
@@ -109,7 +117,7 @@ tests/
 # Build the daemon with fts5 (some sqlite virtual tables need it):
 cd /data/projs/anet/anet-cli && CGO_ENABLED=1 go build -tags=fts5 -o /tmp/anet-k163 ./cmd/anet
 
-# Run the whole suite (10 tests, ~50s):
+# Run the whole suite (13 tests, ~70s):
 ANET=/tmp/anet-k163 bash tests/run-all.sh
 
 # Keep fixture dirs after success (for inspection):
