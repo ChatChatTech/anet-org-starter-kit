@@ -99,13 +99,19 @@ fixture_cleanup() {
     for pid in "${pids[@]}"; do
       kill -0 "$pid" 2>/dev/null && alive+=("$pid")
     done
-    pids=("${alive[@]}")
+    if (( ${#alive[@]} > 0 )); then
+      pids=("${alive[@]}")
+    else
+      pids=()
+    fi
     (( ${#pids[@]} > 0 )) && sleep 0.2
   done
   # Anything still alive gets SIGKILL.
-  for pid in "${pids[@]}"; do
-    kill -9 "$pid" 2>/dev/null || true
-  done
+  if (( ${#pids[@]} > 0 )); then
+    for pid in "${pids[@]}"; do
+      kill -9 "$pid" 2>/dev/null || true
+    done
+  fi
   if (( rc != 0 )); then
     for name in "${FIXTURE_DAEMONS[@]:-}"; do
       [[ -z "$name" ]] && continue
